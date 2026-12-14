@@ -53,7 +53,8 @@ AzureIA_sentiment_analysis/
 ├── README.md
 ├── design_patterns.md
 ├── docs/
-│   └── architecture.puml
+│   ├── architecture.puml
+│   └── architecture.svg
 ├── requirements.txt
 ├── sentiment_analysis.py
 ├── src/
@@ -85,7 +86,9 @@ La lógica de la aplicación está separada en los módulos de
 La arquitectura y la relación entre buenas prácticas, patrones y pruebas se
 documentan con PlantUML:
 
-- [Diagrama PlantUML de arquitectura](docs/architecture.puml)
+![Diagrama PlantUML de arquitectura](docs/architecture.svg)
+
+- [Fuente editable del diagrama](docs/architecture.puml)
 
 El diagrama representa:
 
@@ -95,14 +98,14 @@ El diagrama representa:
 - `Presentation Layer` en `presentation.py`.
 - Pruebas aisladas por responsabilidad en `tests/`.
 
-Para generar una imagen localmente, instala PlantUML y ejecuta:
+Para regenerar la imagen localmente, instala PlantUML y ejecuta:
 
 ```bash
 plantuml docs/architecture.puml
 ```
 
-El archivo fuente `.puml` es la referencia versionada; las imágenes generadas
-no se guardan en el repositorio.
+El archivo fuente `.puml` es la referencia editable y el SVG se versiona para
+que el diagrama sea visible directamente en GitHub.
 
 ## Requisitos
 
