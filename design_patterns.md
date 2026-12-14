@@ -17,6 +17,9 @@ El flujo se divide en capas pequenas:
 Esta separacion permite cambiar la presentacion o la autenticacion sin mezclar
 esos cambios con la logica de analisis.
 
+La vista grafica de esta arquitectura esta disponible en
+[docs/architecture.puml](docs/architecture.puml).
+
 ## Patrones de aplicacion
 
 ### 1) Configuration Object
