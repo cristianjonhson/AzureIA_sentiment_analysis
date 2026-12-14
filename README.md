@@ -90,7 +90,9 @@ Desde el portal de Azure:
 6. Si el formulario solicita una cuenta de almacenamiento para características
    personalizadas, selecciona **Nueva cuenta de almacenamiento** y configura:
    - Nombre: único, solo minúsculas y números, con un máximo de 24 caracteres.
-   - Tipo: `Standard LRS`.
+   - Tipo: `StorageV2` / `GPv2`.
+   - Rendimiento: `Estándar`.
+   - Redundancia: `Standard_LRS`.
    - Región: `East US`.
 7. En **Red**, selecciona **Todas las redes, incluso Internet, pueden acceder a
    este recurso** para permitir las pruebas desde el equipo local.
@@ -104,6 +106,39 @@ están habilitadas las características personalizadas, como clasificación de t
 personalizada o reconocimiento de entidades con nombre personalizado. Para el
 análisis de sentimiento predefinido del script no se utilizan directamente, pero
 forman parte de la configuración del recurso creada en el portal.
+
+#### Alternativa recomendada: Azure Cloud Shell
+
+Si el formulario del portal intenta crear la cuenta como **Blobs en páginas** o
+falla con `AccountKindNotSupported`, crea primero una cuenta `StorageV2` desde
+**Azure Cloud Shell**. Sustituye los nombres por los de tu suscripción:
+
+```bash
+az storage account create \
+  --name almsentdic26cj847 \
+  --resource-group Prueba-Sentimientos_Dic202 \
+  --location eastus \
+  --sku Standard_LRS \
+  --kind StorageV2 \
+  --access-tier Hot \
+  --https-only true \
+  --min-tls-version TLS1_2 \
+  --allow-blob-public-access false
+```
+
+Comprueba que la cuenta se creó con el tipo correcto:
+
+```bash
+az storage account show \
+  --name almsentdic26cj847 \
+  --resource-group Prueba-Sentimientos_Dic202 \
+  --query "{tipo:kind, redundancia:sku.name}" \
+  --output table
+```
+
+La salida debe indicar `StorageV2` y `Standard_LRS`. Después, en la creación del
+recurso de Language, selecciona **Cuenta de almacenamiento existente** y elige
+esta cuenta, en lugar de permitir que el asistente la cree automáticamente.
 
 ### 2) Obtener endpoint y key
 
