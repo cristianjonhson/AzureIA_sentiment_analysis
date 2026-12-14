@@ -11,6 +11,7 @@ El script procesa un texto, calcula el sentimiento general (positivo, neutral y 
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Requisitos](#requisitos)
 - [Configuración](#configuración)
+- [Microsoft Foundry y Azure AI Language](#microsoft-foundry-y-azure-ai-language)
 - [Instalación](#instalación)
 - [Cómo ejecutarlo](#cómo-ejecutarlo)
 - [Pruebas unitarias](#pruebas-unitarias)
@@ -83,6 +84,37 @@ Importante:
 - Usa el endpoint del recurso de Azure AI Language.
 - No uses endpoints de proyecto (por ejemplo rutas con `/api/projects/...`).
 
+El archivo [.env.example](.env.example) contiene una plantilla sin secretos.
+
+### Microsoft Foundry y Azure AI Language
+
+Microsoft Foundry puede mostrar dos tipos de endpoints que no son intercambiables:
+
+| Uso | Endpoint | Cliente del proyecto |
+| --- | --- | --- |
+| Azure AI Language / Foundry Tools | `https://<recurso>.cognitiveservices.azure.com` | `TextAnalyticsClient` |
+| Proyecto Microsoft Foundry | `https://<recurso>.services.ai.azure.com/api/projects/<proyecto>` | `AIProjectClient` |
+
+Este repositorio analiza sentimiento mediante `azure-ai-textanalytics`, por lo que
+requiere el primer endpoint. El segundo se utilizaría para modelos, agentes y
+operaciones propias del proyecto Foundry, y no debe configurarse en
+`LANGUAGE_ENDPOINT`.
+
+Para obtener el endpoint de Language:
+
+1. En Azure Portal, abre el recurso **Azure AI Language**.
+2. Selecciona **Keys and Endpoint**.
+3. Copia `Endpoint` y una de las claves.
+4. Define `LANGUAGE_ENDPOINT` y `LANGUAGE_KEY` en la terminal.
+
+El parámetro `--language` indica el código del idioma del documento, por ejemplo
+`es`, `en` o `zh-Hans`; no es el nombre del proyecto ni una parte del endpoint.
+
+Para un proyecto Foundry independiente, el endpoint se consulta en la información
+del proyecto y se utiliza con el SDK `azure-ai-projects`, autenticado normalmente
+con Microsoft Entra ID. Esa integración no forma parte del flujo actual porque
+Sentiment Analysis usa el SDK específico de Language.
+
 ### 2) Definir variables de entorno
 
 #### macOS / Linux (bash o zsh)
@@ -91,6 +123,10 @@ Importante:
 export LANGUAGE_ENDPOINT="https://TU-RECURSO.cognitiveservices.azure.com/"
 export LANGUAGE_KEY="TU_CLAVE"
 ```
+
+No guardes claves reales en el repositorio. El archivo `.env` está excluido por
+`.gitignore`; en producción se recomienda Microsoft Entra ID, identidad administrada
+o Azure Key Vault.
 
 #### Windows PowerShell
 
@@ -221,6 +257,15 @@ Documento detallado (con justificación y ubicación exacta en código):
 - Exportar resultados a JSON/CSV.
 - Agregar pruebas unitarias para validación y parseo de respuestas.
 - Agregar archivo `.env.example` y carga automática de variables con python-dotenv.
+- Migrar la autenticación de claves a Microsoft Entra ID con `DefaultAzureCredential`.
+- Añadir integración continua para ejecutar pruebas y linting en cada Pull Request.
+- Evaluar la migración a una alternativa de Microsoft Foundry antes del retiro
+  anunciado de Sentiment Analysis y Opinion Mining el 31 de marzo de 2029.
+
+Referencias oficiales:
+
+- [Quickstart de Sentiment Analysis](https://learn.microsoft.com/en-us/azure/ai-services/language-service/sentiment-opinion-mining/quickstart)
+- [SDKs y endpoints de Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview)
 
 ## Limpieza técnica aplicada
 
