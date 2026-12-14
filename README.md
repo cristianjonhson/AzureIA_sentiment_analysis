@@ -64,7 +64,11 @@ AzureIA_sentiment_analysis/
 │       ├── presentation.py
 │       └── service.py
 └── tests/
-    └── test_sentiment_analysis.py
+    ├── test_cli.py
+    ├── test_client.py
+    ├── test_config.py
+    ├── test_presentation.py
+    └── test_service.py
 ```
 
 Archivo lanzador y punto de entrada:
@@ -315,10 +319,13 @@ Parametros disponibles:
 
 ## Pruebas unitarias
 
-El proyecto incluye pruebas unitarias minimas para:
+El proyecto incluye pruebas unitarias separadas por responsabilidad para:
 
-- `create_client`
-- `build_documents`
+- configuración y validaciones de entorno;
+- creación del cliente Azure;
+- construcción de documentos y servicio de análisis;
+- presentación de resultados y errores;
+- argumentos y orquestación del CLI.
 
 Ejecucion:
 
