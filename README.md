@@ -84,7 +84,14 @@ Importante:
 - Usa el endpoint del recurso de Azure AI Language.
 - No uses endpoints de proyecto (por ejemplo rutas con `/api/projects/...`).
 
-El archivo [.env.example](.env.example) contiene una plantilla sin secretos.
+El archivo [.env.example](.env.example) contiene una plantilla sin secretos. Para
+usarla localmente, crea `.env` a partir de esa plantilla y completa sus valores:
+
+```bash
+cp .env.example .env
+```
+
+La aplicación carga automáticamente `.env` mediante `python-dotenv`.
 
 ### Microsoft Foundry y Azure AI Language
 
@@ -126,7 +133,8 @@ export LANGUAGE_KEY="TU_CLAVE"
 
 No guardes claves reales en el repositorio. El archivo `.env` está excluido por
 `.gitignore`; en producción se recomienda Microsoft Entra ID, identidad administrada
-o Azure Key Vault.
+o Azure Key Vault. Si también defines variables en la terminal, esas variables
+conservan prioridad sobre los valores del archivo `.env`.
 
 #### Windows PowerShell
 
