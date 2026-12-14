@@ -43,7 +43,7 @@ Dependencias principales (ver [requirements.txt](requirements.txt)):
 
 - azure-ai-textanalytics
 - azure-core
-- requests
+- python-dotenv
 
 ## Estructura del proyecto
 
@@ -52,15 +52,60 @@ AzureIA_sentiment_analysis/
 ├── .gitignore
 ├── README.md
 ├── design_patterns.md
+├── docs/
+│   ├── architecture.puml
+│   └── architecture.svg
 ├── requirements.txt
 ├── sentiment_analysis.py
+├── src/
+│   ├── __init__.py
+│   └── sentiment_analysis/
+│       ├── __init__.py
+│       ├── cli.py
+│       ├── client.py
+│       ├── config.py
+│       ├── presentation.py
+│       └── service.py
 └── tests/
-    └── test_sentiment_analysis.py
+    ├── test_cli.py
+    ├── test_client.py
+    ├── test_config.py
+    ├── test_presentation.py
+    └── test_service.py
 ```
 
-Archivo principal de ejecución:
+Archivo lanzador y punto de entrada:
 
 - [sentiment_analysis.py](sentiment_analysis.py)
+
+La lógica de la aplicación está separada en los módulos de
+[src/sentiment_analysis](src/sentiment_analysis).
+
+## Arquitectura Visual
+
+La arquitectura y la relación entre buenas prácticas, patrones y pruebas se
+documentan con PlantUML:
+
+![Diagrama PlantUML de arquitectura](docs/architecture.svg)
+
+- [Fuente editable del diagrama](docs/architecture.puml)
+
+El diagrama representa:
+
+- `Configuration Object` y `Fail Fast` en `config.py`.
+- `Factory` en `client.py`.
+- `Dependency Injection`, `Service Layer` y `Protocol` en `service.py`.
+- `Presentation Layer` en `presentation.py`.
+- Pruebas aisladas por responsabilidad en `tests/`.
+
+Para regenerar la imagen localmente, instala PlantUML y ejecuta:
+
+```bash
+plantuml docs/architecture.puml
+```
+
+El archivo fuente `.puml` es la referencia editable y el SVG se versiona para
+que el diagrama sea visible directamente en GitHub.
 
 ## Requisitos
 
@@ -303,10 +348,13 @@ Parametros disponibles:
 
 ## Pruebas unitarias
 
-El proyecto incluye pruebas unitarias minimas para:
+El proyecto incluye pruebas unitarias separadas por responsabilidad para:
 
-- `create_client`
-- `build_documents`
+- configuración y validaciones de entorno;
+- creación del cliente Azure;
+- construcción de documentos y servicio de análisis;
+- presentación de resultados y errores;
+- argumentos y orquestación del CLI.
 
 Ejecucion:
 

@@ -1,133 +1,86 @@
 # Patrones de diseno en el proyecto
 
-Este documento resume los patrones de diseno observados en el estado actual del repositorio y distingue entre patrones aplicados en codigo de aplicacion y en pruebas.
+Este documento describe los patrones aplicados en la arquitectura actual y su
+relacion con las responsabilidades del codigo.
 
-## Contexto
+## Arquitectura
 
-Archivos analizados:
+El flujo se divide en capas pequenas:
 
-- [sentiment_analysis.py](sentiment_analysis.py)
-- [tests/test_sentiment_analysis.py](tests/test_sentiment_analysis.py)
+1. `config.py` carga y valida la configuracion.
+2. `client.py` crea el cliente del SDK de Azure.
+3. `service.py` ejecuta el caso de uso sin imprimir resultados.
+4. `presentation.py` transforma resultados en salida de consola.
+5. `cli.py` coordina argumentos, dependencias y codigo de salida.
+6. `sentiment_analysis.py` conserva un lanzador pequeno para ejecutar la app.
 
-## Patrones en codigo de aplicacion
+Esta separacion permite cambiar la presentacion o la autenticacion sin mezclar
+esos cambios con la logica de analisis.
 
-## 1) Factory (Simple Factory)
+La vista grafica de esta arquitectura esta disponible en
+[docs/architecture.puml](docs/architecture.puml).
 
-### Donde se ve
+## Patrones de aplicacion
 
-- [Funcion create_client](sentiment_analysis.py#L27)
-- Construccion y retorno del cliente en [sentiment_analysis.py](sentiment_analysis.py#L52)
+### 1) Configuration Object
 
-### Por que aplica
+`Settings` en [config.py](src/sentiment_analysis/config.py) agrupa el endpoint y
+la clave despues de validarlos. Evita que el resto de la aplicacion lea variables
+de entorno directamente.
 
-`create_client` encapsula la creacion de `TextAnalyticsClient` junto con validaciones de configuracion (`LANGUAGE_ENDPOINT`, `LANGUAGE_KEY`).
+### 2) Factory
 
-### Beneficio en este proyecto
+`create_client` en [client.py](src/sentiment_analysis/client.py) centraliza la
+construccion de `TextAnalyticsClient`. Es el punto adecuado para incorporar
+otra estrategia de autenticacion en una etapa posterior.
 
-- Menor duplicacion.
-- Mejor mantenibilidad.
-- Punto unico para reforzar seguridad y validaciones.
+### 3) Dependency Injection
 
-## 2) Dependency Injection (por parametro)
+`analyze_sentiment` recibe un cliente mediante parametro en
+[service.py](src/sentiment_analysis/service.py). El servicio no conoce como se
+creo el cliente y puede probarse con un doble de prueba.
 
-### Donde se ve
+### 4) Service Layer
 
-- Firma de [analyze_sentiment](sentiment_analysis.py#L95)
-- Inyeccion desde [main](sentiment_analysis.py#L152)
+El servicio construye documentos, valida el idioma y ejecuta la operacion de
+Azure, pero devuelve los resultados sin imprimirlos. Esto permite reutilizarlo
+desde CLI, API o procesamiento por lotes.
 
-### Por que aplica
+### 5) Presentation Layer
 
-`analyze_sentiment` no crea el cliente: lo recibe como dependencia. Eso desacopla el flujo de analisis del detalle de configuracion del SDK.
+`render_results` en [presentation.py](src/sentiment_analysis/presentation.py)
+concentra la salida de consola. La presentacion no crea clientes ni realiza
+llamadas de red.
 
-### Beneficio en este proyecto
+### 6) Fail Fast / Guard Clauses
 
-- Facilita pruebas unitarias.
-- Reduce acoplamiento entre configuracion y logica de negocio.
+`validate_endpoint`, `validate_language` y `load_settings` rechazan pronto una
+configuracion incompleta, insegura o incompatible con el SDK de Language.
 
-## 3) Facade/Service Function (ligero)
+### 7) Protocol
 
-### Donde se ve
+`SentimentClient` y `ConfidenceScoresLike` definen contratos minimos para las
+dependencias externas y mantienen el codigo desacoplado de implementaciones
+concretas.
 
-- Orquestacion principal de analisis en [analyze_sentiment](sentiment_analysis.py#L95)
+## Patrones en pruebas
 
-### Por que aplica
+### 8) Test Double
 
-La funcion concentra la interaccion con la API externa y expone un punto de entrada de alto nivel para el caso de uso de analisis de sentimiento.
+Las pruebas inyectan clientes simulados y usan `unittest.mock` para verificar la
+construccion del cliente sin red ni credenciales reales.
 
-## 4) Fail Fast / Guard Clauses
+### 9) Pruebas por responsabilidad
 
-### Donde se ve
+La suite separa configuracion, cliente, servicio y presentacion. Actualmente
+cubre configuracion faltante, endpoints invalidos, idiomas invalidos, payloads,
+respuestas vacias y errores de documento.
 
-- Validacion de variables requeridas en [sentiment_analysis.py](sentiment_analysis.py#L36)
-- Validacion de formato de endpoint en [sentiment_analysis.py](sentiment_analysis.py#L41)
-- Validacion de endpoint incorrecto en [sentiment_analysis.py](sentiment_analysis.py#L46)
-- Validacion de resultados vacios en [sentiment_analysis.py](sentiment_analysis.py#L108)
+## Decisiones pendientes
 
-### Por que aplica
-
-El codigo valida condiciones criticas al inicio y falla rapido con mensajes explicitos, evitando ejecuciones ambiguas o errores mas costosos.
-
-## 5) Parameter Object Style (configuracion de entrada)
-
-### Donde se ve
-
-- Parseo y agrupacion de parametros en [parse_args](sentiment_analysis.py#L58)
-- Uso de `args` en [main](sentiment_analysis.py#L149)
-
-### Por que aplica
-
-La entrada de ejecucion se centraliza en un objeto de argumentos, mejorando legibilidad y evolucion del CLI.
-
-## 6) Interface por contrato estructural (Protocol)
-
-### Donde se ve
-
-- Definicion de contrato en [ConfidenceScoresLike](sentiment_analysis.py#L21)
-- Uso en [show_scores](sentiment_analysis.py#L76)
-
-### Por que aplica
-
-Se define un contrato minimo de atributos esperados para reducir warnings de tipado y desacoplar la funcion de una clase concreta del SDK.
-
-## Patrones en pruebas unitarias
-
-## 7) Test Double (Fake)
-
-### Donde se ve
-
-- Fakes del SDK en [tests/test_sentiment_analysis.py](tests/test_sentiment_analysis.py#L31)
-
-### Por que aplica
-
-Permite probar la logica propia sin depender de red, credenciales reales ni comportamiento externo del servicio.
-
-## 8) Fixture con Context Manager
-
-### Donde se ve
-
-- Preparacion/limpieza de modulos fake en [fake_azure_modules](tests/test_sentiment_analysis.py#L13)
-- Carga aislada del modulo bajo prueba en [loaded_module](tests/test_sentiment_analysis.py#L74)
-
-### Por que aplica
-
-Encapsula setup/teardown de pruebas para mantener aislamiento entre casos y evitar efectos laterales globales.
-
-## Patron mas apropiado para el proyecto
-
-Para el estado actual, el patron mas apropiado sigue siendo:
-
-- Factory combinado con Dependency Injection.
-
-### Justificacion
-
-- El principal riesgo tecnico sigue en la configuracion y creacion correcta del cliente externo.
-- Factory centraliza esa responsabilidad.
-- Dependency Injection mantiene desacoplada la logica de analisis y habilita pruebas simples.
-
-## Recomendacion de evolucion
-
-Si el proyecto crece (API, multiples proveedores NLP, procesamiento por lotes), el siguiente patron natural es:
-
-- Strategy
-
-Con Strategy se podria intercambiar motor de analisis (Azure, otro proveedor o una implementacion local) sin cambiar el flujo principal del programa.
+- Microsoft Entra ID se incorporara en una rama posterior, sin mezclarlo con esta
+  refactorizacion.
+- Strategy no se introduce mientras exista un unico proveedor NLP; agregarlo
+  ahora aumentaria la complejidad sin una necesidad concreta.
+- La salida JSON y el procesamiento por lotes pueden construirse sobre el
+  servicio sin modificar el cliente ni la configuracion.

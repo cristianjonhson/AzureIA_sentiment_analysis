@@ -1,0 +1,66 @@
+@startuml
+title Arquitectura y patrones de AzureIA Sentiment Analysis
+
+left to right direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor Usuario
+
+package "Entrada" {
+  [sentiment_analysis.py\nLanzador] as Entry
+  [cli.py\nCLI + codigo de salida] as Cli
+}
+
+package "Configuracion" {
+  [config.py\nSettings + validaciones] as Config
+  database ".env\ncredenciales locales" as Env
+}
+
+package "Aplicacion" {
+  [client.py\nFactory] as Factory
+  [service.py\nService Layer] as Service
+  [presentation.py\nPresentation Layer] as Presentation
+}
+
+cloud "Azure AI Language\nTextAnalyticsClient" as Azure
+
+package "Pruebas aisladas" {
+  [test_config.py] as TestConfig
+  [test_client.py] as TestClient
+  [test_service.py] as TestService
+  [test_presentation.py] as TestPresentation
+  [test_cli.py] as TestCli
+}
+
+Usuario --> Entry
+Entry --> Cli
+Cli --> Config
+Env --> Config : carga dotenv
+Config --> Factory : Settings
+Factory --> Azure : crea cliente
+Cli --> Service : inyeccion de dependencia
+Service --> Azure : analyze_sentiment()
+Service --> Presentation : resultados
+
+TestConfig ..> Config : valida
+TestClient ..> Factory : Mock
+TestService ..> Service : doble de prueba
+TestPresentation ..> Presentation : captura salida
+TestCli ..> Cli : mocks
+
+note right of Config
+Configuration Object
+Fail Fast / Guard Clauses
+end note
+
+note right of Service
+Dependency Injection
+Protocol
+end note
+
+note bottom of TestService
+Las pruebas no usan red ni credenciales reales.
+end note
+@enduml
