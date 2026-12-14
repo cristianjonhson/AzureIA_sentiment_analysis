@@ -82,7 +82,7 @@ Desde el portal de Azure:
 3. Pulsa **Crear**.
 4. Selecciona la suscripción y el grupo de recursos. Por ejemplo:
    - Suscripción: `Suscripción de Azure 1`.
-   - Grupo de recursos: `Prueba-Sentimientos_Dic2026`.
+   - Grupo de recursos: `Prueba-Sentimientos_Dic202`.
 5. En los detalles de la instancia, configura:
    - Región: `East US`.
    - Nombre: `lenguaje-sentimientos-dic2026` o un nombre único equivalente.
@@ -95,8 +95,8 @@ Desde el portal de Azure:
 9. Cuando finalice el despliegue, abre **Ir al recurso**.
 
 Para este proyecto no habilites características personalizadas ni crees una cuenta
-de almacenamiento. El análisis de sentimiento predefinido utiliza directamente
-el recurso de Language y el plan `Free F0`.
+de almacenamiento nueva. El análisis de sentimiento predefinido utiliza
+directamente el recurso de Language y el plan `Free F0`.
 
 El nivel `F0` está limitado a un recurso gratuito de este tipo por suscripción.
 Si no aparece en el formulario, busca primero el recurso `F0` existente dentro
@@ -147,6 +147,34 @@ La cuenta `StorageV2` solo es necesaria si se habilitan características
 personalizadas, como clasificación de texto personalizada o reconocimiento de
 entidades con nombre personalizado. En ese caso debe crearse previamente desde
 Azure Cloud Shell con `--kind StorageV2` y seleccionarse como cuenta existente.
+
+### Estado actual confirmado en Azure
+
+La configuración validada para este proyecto es:
+
+| Recurso | Nombre | Estado | Plan o SKU | Uso |
+| --- | --- | --- | --- | --- |
+| Azure AI Language | `lenguaje-sentimientos-dic2026` | `Succeeded` | `F0` | Usado por la aplicación |
+| Azure Storage | `almsentdic26cj847` | `Succeeded` | `StorageV2 / Standard_LRS` | No necesario para este flujo |
+
+El recurso Language usa red pública habilitada, identidad administrada no
+asignada y este endpoint:
+
+```text
+https://lenguaje-sentimientos-dic2026.cognitiveservices.azure.com/
+```
+
+La cuenta de almacenamiento se creó durante un intento anterior de despliegue,
+pero no está asociada al flujo actual de análisis de sentimiento. Azure Storage
+puede generar costos aunque no se use; si no se habilitarán características
+personalizadas, elimínala desde Cloud Shell:
+
+```bash
+az storage account delete \
+  --name almsentdic26cj847 \
+  --resource-group Prueba-Sentimientos_Dic202 \
+  --yes
+```
 
 ### 2) Obtener endpoint y key
 
