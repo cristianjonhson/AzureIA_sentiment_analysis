@@ -52,6 +52,8 @@ AzureIA_sentiment_analysis/
 ├── .gitignore
 ├── README.md
 ├── design_patterns.md
+├── docs/
+│   └── architecture.puml
 ├── requirements.txt
 ├── sentiment_analysis.py
 ├── src/
@@ -77,6 +79,30 @@ Archivo lanzador y punto de entrada:
 
 La lógica de la aplicación está separada en los módulos de
 [src/sentiment_analysis](src/sentiment_analysis).
+
+## Arquitectura Visual
+
+La arquitectura y la relación entre buenas prácticas, patrones y pruebas se
+documentan con PlantUML:
+
+- [Diagrama PlantUML de arquitectura](docs/architecture.puml)
+
+El diagrama representa:
+
+- `Configuration Object` y `Fail Fast` en `config.py`.
+- `Factory` en `client.py`.
+- `Dependency Injection`, `Service Layer` y `Protocol` en `service.py`.
+- `Presentation Layer` en `presentation.py`.
+- Pruebas aisladas por responsabilidad en `tests/`.
+
+Para generar una imagen localmente, instala PlantUML y ejecuta:
+
+```bash
+plantuml docs/architecture.puml
+```
+
+El archivo fuente `.puml` es la referencia versionada; las imágenes generadas
+no se guardan en el repositorio.
 
 ## Requisitos
 
