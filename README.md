@@ -72,46 +72,14 @@ Archivo principal de ejecución:
 
 ## Configuración
 
-### 1) Crear el recurso de Servicio de Lenguaje
+### 1) Crear la cuenta de almacenamiento StorageV2
 
-Desde el portal de Azure:
+Cuando el formulario de Language solicite almacenamiento, la cuenta debe crearse
+previamente como `StorageV2` desde **Azure Cloud Shell**. No uses el asistente del
+recurso de Language para crearla, porque puede intentar usar el tipo incompatible
+**Blobs en páginas** y producir `AccountKindNotSupported`.
 
-1. Abre **Microsoft Foundry**.
-2. En el menú lateral, selecciona **Servicio de Lenguaje** dentro de
-   **Single-capability**.
-3. Pulsa **Crear**.
-4. Selecciona la suscripción y el grupo de recursos. Por ejemplo:
-   - Suscripción: `Suscripción de Azure 1`.
-   - Grupo de recursos: `Prueba-Sentimientos_Dic2026`.
-5. En los detalles de la instancia, configura:
-   - Región: `East US`.
-   - Nombre: `lenguaje-sentimientos-dic2026` o un nombre único equivalente.
-   - Plan de tarifa: `Free F0`.
-6. Si el formulario solicita una cuenta de almacenamiento para características
-   personalizadas, selecciona **Nueva cuenta de almacenamiento** y configura:
-   - Nombre: único, solo minúsculas y números, con un máximo de 24 caracteres.
-   - Tipo: `StorageV2` / `GPv2`.
-   - Rendimiento: `Estándar`.
-   - Redundancia: `Standard_LRS`.
-   - Región: `East US`.
-7. En **Red**, selecciona **Todas las redes, incluso Internet, pueden acceder a
-   este recurso** para permitir las pruebas desde el equipo local.
-8. En **Identity**, activa **Identidad administrada asignada por el sistema**.
-   No es necesario agregar una identidad asignada por el usuario.
-9. Acepta el aviso de IA responsable y pulsa **Revisar y crear**.
-10. Cuando finalice el despliegue, abre **Ir al recurso**.
-
-La cuenta de almacenamiento y la identidad administrada son necesarias cuando
-están habilitadas las características personalizadas, como clasificación de texto
-personalizada o reconocimiento de entidades con nombre personalizado. Para el
-análisis de sentimiento predefinido del script no se utilizan directamente, pero
-forman parte de la configuración del recurso creada en el portal.
-
-#### Alternativa recomendada: Azure Cloud Shell
-
-Si el formulario del portal intenta crear la cuenta como **Blobs en páginas** o
-falla con `AccountKindNotSupported`, crea primero una cuenta `StorageV2` desde
-**Azure Cloud Shell**. Sustituye los nombres por los de tu suscripción:
+Sustituye los nombres por los de tu suscripción:
 
 ```bash
 az storage account create \
@@ -136,11 +104,39 @@ az storage account show \
   --output table
 ```
 
-La salida debe indicar `StorageV2` y `Standard_LRS`. Después, en la creación del
-recurso de Language, selecciona **Cuenta de almacenamiento existente** y elige
-esta cuenta, en lugar de permitir que el asistente la cree automáticamente.
+La salida debe indicar `StorageV2` y `Standard_LRS`.
 
-### 2) Obtener endpoint y key
+### 2) Crear el recurso de Servicio de Lenguaje
+
+Desde el portal de Azure:
+
+1. Abre **Microsoft Foundry**.
+2. En el menú lateral, selecciona **Servicio de Lenguaje** dentro de
+   **Single-capability**.
+3. Pulsa **Crear**.
+4. Selecciona la suscripción y el grupo de recursos. Por ejemplo:
+   - Suscripción: `Suscripción de Azure 1`.
+   - Grupo de recursos: `Prueba-Sentimientos_Dic2026`.
+5. En los detalles de la instancia, configura:
+   - Región: `East US`.
+   - Nombre: `lenguaje-sentimientos-dic2026` o un nombre único equivalente.
+   - Plan de tarifa: `Free F0`.
+6. En la sección de almacenamiento, selecciona **Cuenta de almacenamiento
+   existente** y elige la cuenta `StorageV2` creada en el paso anterior.
+7. En **Red**, selecciona **Todas las redes, incluso Internet, pueden acceder a
+   este recurso** para permitir las pruebas desde el equipo local.
+8. En **Identity**, activa **Identidad administrada asignada por el sistema**.
+   No es necesario agregar una identidad asignada por el usuario.
+9. Acepta el aviso de IA responsable y pulsa **Revisar y crear**.
+10. Cuando finalice el despliegue, abre **Ir al recurso**.
+
+La cuenta de almacenamiento y la identidad administrada son necesarias cuando
+están habilitadas las características personalizadas, como clasificación de texto
+personalizada o reconocimiento de entidades con nombre personalizado. Para el
+análisis de sentimiento predefinido del script no se utilizan directamente, pero
+forman parte de la configuración del recurso creada en el portal.
+
+### 3) Obtener endpoint y key
 
 Dentro del recurso creado:
 
@@ -185,7 +181,7 @@ del proyecto y se utiliza con el SDK `azure-ai-projects`, autenticado normalment
 con Microsoft Entra ID. Esa integración no forma parte del flujo actual porque
 Sentiment Analysis usa el SDK específico de Language.
 
-### 3) Definir variables de entorno
+### 4) Definir variables de entorno
 
 #### macOS / Linux (bash o zsh)
 
