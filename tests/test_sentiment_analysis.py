@@ -166,5 +166,20 @@ class BuildDocumentsTests(unittest.TestCase):
         )
 
 
+class LanguageValidationTests(unittest.TestCase):
+    def test_validate_language_accepts_regional_code(self) -> None:
+        with loaded_module() as (module, _):
+            language = module.validate_language(" zh-Hans ")
+
+        self.assertEqual(language, "zh-Hans")
+
+    def test_validate_language_rejects_invalid_code(self) -> None:
+        with loaded_module() as (module, _):
+            with self.assertRaises(ValueError) as context:
+                module.validate_language("español")
+
+        self.assertIn("código", str(context.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
