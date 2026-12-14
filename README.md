@@ -11,6 +11,7 @@ El script procesa un texto, calcula el sentimiento general (positivo, neutral y 
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Requisitos](#requisitos)
 - [Configuración](#configuración)
+- [Microsoft Foundry y Azure AI Language](#microsoft-foundry-y-azure-ai-language)
 - [Instalación](#instalación)
 - [Cómo ejecutarlo](#cómo-ejecutarlo)
 - [Pruebas unitarias](#pruebas-unitarias)
@@ -71,19 +72,144 @@ Archivo principal de ejecución:
 
 ## Configuración
 
-### 1) Obtener endpoint y key
+### 1) Crear el recurso de Servicio de Lenguaje
 
-Desde el portal de Azure, en tu recurso de **Azure AI Language**:
+Desde el portal de Azure:
 
-- Copia el endpoint del recurso (debe iniciar con `https://`)
-- Copia una de las claves de acceso
+1. Abre **Microsoft Foundry**.
+2. En el menú lateral, selecciona **Servicio de Lenguaje** dentro de
+   **Single-capability**.
+3. Pulsa **Crear**.
+4. Selecciona la suscripción y el grupo de recursos. Por ejemplo:
+   - Suscripción: `Suscripción de Azure 1`.
+   - Grupo de recursos: `Prueba-Sentimientos_Dic2026`.
+5. En los detalles de la instancia, configura:
+   - Región: `East US`.
+   - Nombre: `lenguaje-sentimientos-dic2026` o un nombre único equivalente.
+   - Plan de tarifa: `Free F0`.
+6. En **Red**, selecciona **Todas las redes, incluso Internet, pueden acceder a
+   este recurso** para permitir las pruebas desde el equipo local.
+7. En **Identity**, deja desactivada la identidad administrada porque no se
+   habilitarán características personalizadas.
+8. Acepta el aviso de IA responsable y pulsa **Revisar y crear**.
+9. Cuando finalice el despliegue, abre **Ir al recurso**.
+
+Para este proyecto no habilites características personalizadas ni crees una cuenta
+de almacenamiento. El análisis de sentimiento predefinido utiliza directamente
+el recurso de Language y el plan `Free F0`.
+
+El nivel `F0` está limitado a un recurso gratuito de este tipo por suscripción.
+Si no aparece en el formulario, busca primero el recurso `F0` existente dentro
+del grupo de recursos y reutiliza sus credenciales. No selecciones `S0` para este
+proyecto, porque es un plan de pago.
+
+Para verificar los recursos desde **Azure Cloud Shell**:
+
+```bash
+SUBSCRIPTION_ID=$(az account show --query id --output tsv)
+RESOURCE_GROUP="Prueba-Sentimientos_Dic202"
+
+az cognitiveservices account list \
+  --subscription "$SUBSCRIPTION_ID" \
+  --query "[].{nombre:name,tipo:kind,plan:sku.name,grupo:resourceGroup,estado:properties.provisioningState}" \
+  --output table
+```
+
+Si el recurso no aparece como activo, comprueba si está eliminado temporalmente:
+
+```bash
+az cognitiveservices account list-deleted \
+  --subscription "$SUBSCRIPTION_ID" \
+  --output table
+```
+
+Si aparece `lenguaje-sentimientos-dic2026` como `TextAnalytics`, recupéralo sin
+crear otro recurso ni seleccionar `S0`:
+
+```bash
+az cognitiveservices account recover \
+  --name lenguaje-sentimientos-dic2026 \
+  --resource-group "$RESOURCE_GROUP" \
+  --location eastus
+```
+
+Confirma que el recurso recuperado está operativo y conserva el plan gratuito:
+
+```bash
+az cognitiveservices account show \
+  --name lenguaje-sentimientos-dic2026 \
+  --resource-group "$RESOURCE_GROUP" \
+  --query "{nombre:name,tipo:kind,plan:sku.name,endpoint:properties.endpoint,estado:properties.provisioningState}" \
+  --output json
+```
+
+La cuenta `StorageV2` solo es necesaria si se habilitan características
+personalizadas, como clasificación de texto personalizada o reconocimiento de
+entidades con nombre personalizado. En ese caso debe crearse previamente desde
+Azure Cloud Shell con `--kind StorageV2` y seleccionarse como cuenta existente.
+
+### 2) Obtener endpoint y key
+
+Dentro del recurso creado:
+
+1. Abre **Claves y punto de conexión**.
+2. Copia el valor de **Endpoint**; debe comenzar con `https://`.
+3. Copia `KEY 1` o `KEY 2`.
 
 Importante:
 
-- Usa el endpoint del recurso de Azure AI Language.
-- No uses endpoints de proyecto (por ejemplo rutas con `/api/projects/...`).
+- Usa el endpoint del recurso de **Servicio de Lenguaje**.
+- No uses el endpoint del proyecto Foundry con una ruta como
+  `/api/projects/<proyecto>`.
 
-### 2) Definir variables de entorno
+El archivo [.env.example](.env.example) contiene una plantilla sin secretos. Para
+usarla localmente, crea `.env` a partir de esa plantilla y completa sus valores:
+
+```bash
+cp .env.example .env
+```
+
+La aplicación carga automáticamente `.env` mediante `python-dotenv`.
+
+También puedes obtener una clave desde Cloud Shell. No compartas ni publiques la
+salida de este comando:
+
+```bash
+az cognitiveservices account keys list \
+  --name lenguaje-sentimientos-dic2026 \
+  --resource-group "$RESOURCE_GROUP" \
+  --query key1 \
+  --output tsv
+```
+
+El recurso `F0` no cambia automáticamente a `S0` al superar su cuota. Las
+solicitudes adicionales se limitan o rechazan. El grupo de recursos y el recurso
+Language `F0` no generan cargos dentro de su cuota; una cuenta `StorageV2`, en
+cambio, puede generar costos y no es necesaria para este proyecto.
+
+### Microsoft Foundry y Azure AI Language
+
+Microsoft Foundry puede mostrar dos tipos de endpoints que no son intercambiables:
+
+| Uso | Endpoint | Cliente del proyecto |
+| --- | --- | --- |
+| Azure AI Language / Foundry Tools | `https://<recurso>.cognitiveservices.azure.com` | `TextAnalyticsClient` |
+| Proyecto Microsoft Foundry | `https://<recurso>.services.ai.azure.com/api/projects/<proyecto>` | `AIProjectClient` |
+
+Este repositorio analiza sentimiento mediante `azure-ai-textanalytics`, por lo que
+requiere el primer endpoint. El segundo se utilizaría para modelos, agentes y
+operaciones propias del proyecto Foundry, y no debe configurarse en
+`LANGUAGE_ENDPOINT`.
+
+El parámetro `--language` indica el código del idioma del documento, por ejemplo
+`es`, `en` o `zh-Hans`; no es el nombre del proyecto ni una parte del endpoint.
+
+Para un proyecto Foundry independiente, el endpoint se consulta en la información
+del proyecto y se utiliza con el SDK `azure-ai-projects`, autenticado normalmente
+con Microsoft Entra ID. Esa integración no forma parte del flujo actual porque
+Sentiment Analysis usa el SDK específico de Language.
+
+### 3) Definir variables de entorno
 
 #### macOS / Linux (bash o zsh)
 
@@ -91,6 +217,11 @@ Importante:
 export LANGUAGE_ENDPOINT="https://TU-RECURSO.cognitiveservices.azure.com/"
 export LANGUAGE_KEY="TU_CLAVE"
 ```
+
+No guardes claves reales en el repositorio. El archivo `.env` está excluido por
+`.gitignore`; en producción se recomienda Microsoft Entra ID, identidad administrada
+o Azure Key Vault. Si también defines variables en la terminal, esas variables
+conservan prioridad sobre los valores del archivo `.env`.
 
 #### Windows PowerShell
 
@@ -221,6 +352,15 @@ Documento detallado (con justificación y ubicación exacta en código):
 - Exportar resultados a JSON/CSV.
 - Agregar pruebas unitarias para validación y parseo de respuestas.
 - Agregar archivo `.env.example` y carga automática de variables con python-dotenv.
+- Migrar la autenticación de claves a Microsoft Entra ID con `DefaultAzureCredential`.
+- Añadir integración continua para ejecutar pruebas y linting en cada Pull Request.
+- Evaluar la migración a una alternativa de Microsoft Foundry antes del retiro
+  anunciado de Sentiment Analysis y Opinion Mining el 31 de marzo de 2029.
+
+Referencias oficiales:
+
+- [Quickstart de Sentiment Analysis](https://learn.microsoft.com/en-us/azure/ai-services/language-service/sentiment-opinion-mining/quickstart)
+- [SDKs y endpoints de Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview)
 
 ## Limpieza técnica aplicada
 
