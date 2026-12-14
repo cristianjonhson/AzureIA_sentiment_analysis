@@ -9,6 +9,10 @@ from typing import Protocol
 from azure.ai.textanalytics import TextAnalyticsClient
 from azure.core.credentials import AzureKeyCredential
 from azure.core.exceptions import AzureError
+from dotenv import load_dotenv
+
+
+load_dotenv()
 
 
 DEFAULT_TEXT = (
