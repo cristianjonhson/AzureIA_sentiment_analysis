@@ -103,6 +103,46 @@ Si no aparece en el formulario, busca primero el recurso `F0` existente dentro
 del grupo de recursos y reutiliza sus credenciales. No selecciones `S0` para este
 proyecto, porque es un plan de pago.
 
+Para verificar los recursos desde **Azure Cloud Shell**:
+
+```bash
+SUBSCRIPTION_ID=$(az account show --query id --output tsv)
+RESOURCE_GROUP="Prueba-Sentimientos_Dic202"
+
+az cognitiveservices account list \
+  --subscription "$SUBSCRIPTION_ID" \
+  --query "[].{nombre:name,tipo:kind,plan:sku.name,grupo:resourceGroup,estado:properties.provisioningState}" \
+  --output table
+```
+
+Si el recurso no aparece como activo, comprueba si está eliminado temporalmente:
+
+```bash
+az cognitiveservices account list-deleted \
+  --subscription "$SUBSCRIPTION_ID" \
+  --output table
+```
+
+Si aparece `lenguaje-sentimientos-dic2026` como `TextAnalytics`, recupéralo sin
+crear otro recurso ni seleccionar `S0`:
+
+```bash
+az cognitiveservices account recover \
+  --name lenguaje-sentimientos-dic2026 \
+  --resource-group "$RESOURCE_GROUP" \
+  --location eastus
+```
+
+Confirma que el recurso recuperado está operativo y conserva el plan gratuito:
+
+```bash
+az cognitiveservices account show \
+  --name lenguaje-sentimientos-dic2026 \
+  --resource-group "$RESOURCE_GROUP" \
+  --query "{nombre:name,tipo:kind,plan:sku.name,endpoint:properties.endpoint,estado:properties.provisioningState}" \
+  --output json
+```
+
 La cuenta `StorageV2` solo es necesaria si se habilitan características
 personalizadas, como clasificación de texto personalizada o reconocimiento de
 entidades con nombre personalizado. En ese caso debe crearse previamente desde
@@ -130,6 +170,22 @@ cp .env.example .env
 ```
 
 La aplicación carga automáticamente `.env` mediante `python-dotenv`.
+
+También puedes obtener una clave desde Cloud Shell. No compartas ni publiques la
+salida de este comando:
+
+```bash
+az cognitiveservices account keys list \
+  --name lenguaje-sentimientos-dic2026 \
+  --resource-group "$RESOURCE_GROUP" \
+  --query key1 \
+  --output tsv
+```
+
+El recurso `F0` no cambia automáticamente a `S0` al superar su cuota. Las
+solicitudes adicionales se limitan o rechazan. El grupo de recursos y el recurso
+Language `F0` no generan cargos dentro de su cuota; una cuenta `StorageV2`, en
+cambio, puede generar costos y no es necesaria para este proyecto.
 
 ### Microsoft Foundry y Azure AI Language
 
