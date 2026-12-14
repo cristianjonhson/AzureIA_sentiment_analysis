@@ -9,6 +9,11 @@ venv/
 env/
 ENV/
 
+# Local credentials
+.env
+.env.*
+!.env.example
+
 # Packaging artifacts
 build/
 dist/
