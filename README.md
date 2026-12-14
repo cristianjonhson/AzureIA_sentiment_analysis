@@ -43,7 +43,7 @@ Dependencias principales (ver [requirements.txt](requirements.txt)):
 
 - azure-ai-textanalytics
 - azure-core
-- requests
+- python-dotenv
 
 ## Estructura del proyecto
 
@@ -54,13 +54,25 @@ AzureIA_sentiment_analysis/
 ├── design_patterns.md
 ├── requirements.txt
 ├── sentiment_analysis.py
+├── src/
+│   ├── __init__.py
+│   └── sentiment_analysis/
+│       ├── __init__.py
+│       ├── cli.py
+│       ├── client.py
+│       ├── config.py
+│       ├── presentation.py
+│       └── service.py
 └── tests/
     └── test_sentiment_analysis.py
 ```
 
-Archivo principal de ejecución:
+Archivo lanzador y punto de entrada:
 
 - [sentiment_analysis.py](sentiment_analysis.py)
+
+La lógica de la aplicación está separada en los módulos de
+[src/sentiment_analysis](src/sentiment_analysis).
 
 ## Requisitos
 
