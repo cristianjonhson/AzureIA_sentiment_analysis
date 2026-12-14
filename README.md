@@ -80,11 +80,30 @@ Desde el portal de Azure:
 2. En el menú lateral, selecciona **Servicio de Lenguaje** dentro de
    **Single-capability**.
 3. Pulsa **Crear**.
-4. Selecciona la suscripción y el grupo de recursos.
-5. Elige una región disponible y asigna un nombre único al recurso.
-6. Selecciona el plan de precios. Usa `F0` si está disponible para pruebas.
-7. Acepta el aviso de IA responsable y pulsa **Revisar y crear**.
-8. Cuando finalice el despliegue, abre **Ir al recurso**.
+4. Selecciona la suscripción y el grupo de recursos. Por ejemplo:
+   - Suscripción: `Suscripción de Azure 1`.
+   - Grupo de recursos: `Prueba-Sentimientos_Dic2026`.
+5. En los detalles de la instancia, configura:
+   - Región: `East US`.
+   - Nombre: `lenguaje-sentimientos-dic2026` o un nombre único equivalente.
+   - Plan de tarifa: `Free F0`.
+6. Si el formulario solicita una cuenta de almacenamiento para características
+   personalizadas, selecciona **Nueva cuenta de almacenamiento** y configura:
+   - Nombre: único, solo minúsculas y números, con un máximo de 24 caracteres.
+   - Tipo: `Standard LRS`.
+   - Región: `East US`.
+7. En **Red**, selecciona **Todas las redes, incluso Internet, pueden acceder a
+   este recurso** para permitir las pruebas desde el equipo local.
+8. En **Identity**, activa **Identidad administrada asignada por el sistema**.
+   No es necesario agregar una identidad asignada por el usuario.
+9. Acepta el aviso de IA responsable y pulsa **Revisar y crear**.
+10. Cuando finalice el despliegue, abre **Ir al recurso**.
+
+La cuenta de almacenamiento y la identidad administrada son necesarias cuando
+están habilitadas las características personalizadas, como clasificación de texto
+personalizada o reconocimiento de entidades con nombre personalizado. Para el
+análisis de sentimiento predefinido del script no se utilizan directamente, pero
+forman parte de la configuración del recurso creada en el portal.
 
 ### 2) Obtener endpoint y key
 
