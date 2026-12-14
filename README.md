@@ -72,17 +72,33 @@ Archivo principal de ejecución:
 
 ## Configuración
 
-### 1) Obtener endpoint y key
+### 1) Crear el recurso de Servicio de Lenguaje
 
-Desde el portal de Azure, en tu recurso de **Azure AI Language**:
+Desde el portal de Azure:
 
-- Copia el endpoint del recurso (debe iniciar con `https://`)
-- Copia una de las claves de acceso
+1. Abre **Microsoft Foundry**.
+2. En el menú lateral, selecciona **Servicio de Lenguaje** dentro de
+   **Single-capability**.
+3. Pulsa **Crear**.
+4. Selecciona la suscripción y el grupo de recursos.
+5. Elige una región disponible y asigna un nombre único al recurso.
+6. Selecciona el plan de precios. Usa `F0` si está disponible para pruebas.
+7. Acepta el aviso de IA responsable y pulsa **Revisar y crear**.
+8. Cuando finalice el despliegue, abre **Ir al recurso**.
+
+### 2) Obtener endpoint y key
+
+Dentro del recurso creado:
+
+1. Abre **Claves y punto de conexión**.
+2. Copia el valor de **Endpoint**; debe comenzar con `https://`.
+3. Copia `KEY 1` o `KEY 2`.
 
 Importante:
 
-- Usa el endpoint del recurso de Azure AI Language.
-- No uses endpoints de proyecto (por ejemplo rutas con `/api/projects/...`).
+- Usa el endpoint del recurso de **Servicio de Lenguaje**.
+- No uses el endpoint del proyecto Foundry con una ruta como
+  `/api/projects/<proyecto>`.
 
 El archivo [.env.example](.env.example) contiene una plantilla sin secretos. Para
 usarla localmente, crea `.env` a partir de esa plantilla y completa sus valores:
@@ -107,13 +123,6 @@ requiere el primer endpoint. El segundo se utilizaría para modelos, agentes y
 operaciones propias del proyecto Foundry, y no debe configurarse en
 `LANGUAGE_ENDPOINT`.
 
-Para obtener el endpoint de Language:
-
-1. En Azure Portal, abre el recurso **Azure AI Language**.
-2. Selecciona **Keys and Endpoint**.
-3. Copia `Endpoint` y una de las claves.
-4. Define `LANGUAGE_ENDPOINT` y `LANGUAGE_KEY` en la terminal.
-
 El parámetro `--language` indica el código del idioma del documento, por ejemplo
 `es`, `en` o `zh-Hans`; no es el nombre del proyecto ni una parte del endpoint.
 
@@ -122,7 +131,7 @@ del proyecto y se utiliza con el SDK `azure-ai-projects`, autenticado normalment
 con Microsoft Entra ID. Esa integración no forma parte del flujo actual porque
 Sentiment Analysis usa el SDK específico de Language.
 
-### 2) Definir variables de entorno
+### 3) Definir variables de entorno
 
 #### macOS / Linux (bash o zsh)
 
