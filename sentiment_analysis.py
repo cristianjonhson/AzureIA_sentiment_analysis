@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from typing import Protocol
 
@@ -16,6 +17,7 @@ DEFAULT_TEXT = (
     "y tardo demasiado en cargar."
 )
 DEFAULT_LANGUAGE = "es"
+LANGUAGE_CODE_PATTERN = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$")
 
 
 class ConfidenceScoresLike(Protocol):
@@ -73,6 +75,18 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def validate_language(language: str) -> str:
+    """Valida y normaliza el código de idioma enviado al servicio."""
+    normalized_language = language.strip()
+
+    if not LANGUAGE_CODE_PATTERN.fullmatch(normalized_language):
+        raise ValueError(
+            "El idioma debe usar un código como es, en o zh-Hans."
+        )
+
+    return normalized_language
+
+
 def show_scores(title: str, scores: ConfidenceScoresLike) -> None:
     """Muestra las puntuaciones de confianza como porcentajes."""
     print(title)
@@ -98,6 +112,7 @@ def analyze_sentiment(
     language: str,
 ) -> None:
     """Analiza el sentimiento y las opiniones presentes en un texto."""
+    language = validate_language(language)
     documents = build_documents(text=text, language=language)
 
     results = client.analyze_sentiment(
@@ -156,7 +171,7 @@ def main() -> None:
             language=args.language,
         )
 
-    except RuntimeError as error:
+    except (RuntimeError, ValueError) as error:
         print(f"Error de configuración: {error}")
         sys.exit(1)
 
